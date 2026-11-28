@@ -34,6 +34,13 @@ describe("step duration heuristics", () => {
       { low: 0, high: 60 }
     );
   });
+
+  it("does not classify a foreign action owner as an Azure action", () => {
+    assert.deepEqual(
+      estimateStepDurationForTest("foreign action", "evil-azure/fake@v1", undefined),
+      { low: 0, high: 60 }
+    );
+  });
 });
 
 describe("CLI push frequency", () => {
