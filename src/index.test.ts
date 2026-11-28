@@ -2512,6 +2512,15 @@ describe("cache detection", () => {
     assert.equal(detectsCachingForTest(wf), true);
   });
 
+  it("finds cache: when the YAML key is quoted", () => {
+    const wf = [
+      "jobs:", "  a:", "    steps:",
+      "      - uses: actions/setup-node@v4",
+      "        with:", "          \"cache\": npm",
+    ].join("\n");
+    assert.equal(detectsCachingForTest(wf), true);
+  });
+
   it("finds an explicit actions/cache step", () => {
     assert.equal(detectsCachingForTest("      - uses: actions/cache@v4\n"), true);
   });

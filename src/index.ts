@@ -183,7 +183,7 @@ export function detectsCaching(content: string): boolean {
       const indent = line.length - line.trimStart().length;
       if (indent <= stepIndent && /^-\s/.test(line.trimStart())) break;
       if (indent <= stepIndent) break;
-      const cache = /^\s+cache:\s*(\S+)/i.exec(line);
+      const cache = /^\s+(?:cache|"cache"|'cache')\s*:\s*(\S+)/i.exec(line);
       if (cache) {
         const cacheValue = stripOuterQuotes(cache[1]).trim().toLowerCase();
         if (cacheValue !== "false" && cacheValue !== "null" && cacheValue !== "~" && cacheValue !== "") {
