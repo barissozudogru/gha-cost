@@ -245,8 +245,9 @@ function parseArgs(argv: string[]): CliOptions & { help: boolean; version: boole
       }
       i++;
       const val = Number(raw);
+      const trimmed = raw.trim();
       if (val === Infinity || val === -Infinity ||
-          (Number.isNaN(val) && /^(?:[+-]?Infinity|NaN)$/i.test(raw.trim()))) {
+          !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) {
         throw new Error(`${arg} requires a finite number`);
       }
       if (Number.isFinite(val) && val < 0) {
