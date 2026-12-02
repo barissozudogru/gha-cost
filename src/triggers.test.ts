@@ -106,6 +106,12 @@ test("all three on: forms parse", () => {
   assert.deepEqual(parseTriggers(block).names, ["push", "workflow_dispatch"]);
 });
 
+test("a null on value does not become a trigger named null", () => {
+  const triggers = parseTriggers("on: null\njobs:\n  a:\n");
+  assert.deepEqual(triggers.names, []);
+  assert.equal(triggers.manualOnly, false);
+});
+
 test("multiline flow trigger sequences parse", () => {
   const workflow = [
     "on: [",
