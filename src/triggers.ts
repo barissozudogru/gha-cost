@@ -246,8 +246,10 @@ export function parseTriggers(content: string): WorkflowTriggers {
           flowMapping = "";
           inOnBlock = false;
         }
-      } else if (inline) {
+      } else if (inline && !/^(?:null|~)$/i.test(inline)) {
         names.push(inline.replace(/^['"]|['"]$/g, ""));
+        inOnBlock = false;
+      } else if (inline) {
         inOnBlock = false;
       }
       continue;
