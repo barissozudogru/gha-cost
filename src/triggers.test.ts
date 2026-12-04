@@ -24,7 +24,7 @@ test("cron day-of-week value 7 is treated as Sunday", () => {
 
 test("cron accepts named months and weekdays", () => {
   assert.equal(cronRunsPerDay("0 8 * * MON-FRI"), 5 / 7);
-  assert.equal(cronRunsPerDay("0 8 * JAN-MAR *"), 90.25 / 365.25);
+  assert.equal(cronRunsPerDay("0 8 * JAN-MAR *"), 90.2425 / 365.2425);
 });
 
 test("cron named weekday ranges can end with Sunday", () => {
@@ -92,7 +92,11 @@ test("restricted month and weekday fields count calendar dates", () => {
 test("month-only schedules account for the selected months' day counts", () => {
   assert.equal(
     cronRunsPerDay("0 0 * 2 *"),
-    28.25 / 365.25
+    28.2425 / 365.2425
+  );
+  assert.equal(
+    cronRunsPerDay("0 0 * JAN-MAR *"),
+    90.2425 / 365.2425
   );
 });
 

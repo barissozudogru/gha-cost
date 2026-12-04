@@ -440,6 +440,7 @@ function expandDayOfWeek(field: string): number[] {
 }
 
 const DAYS_PER_MONTH = 30.44;
+const DAYS_PER_YEAR = 365.2425;
 
 function dayMonthOccurrencesPerYear(dom: string, month: string): number {
   const days = new Set(expandField(dom, 1, 31));
@@ -462,13 +463,13 @@ function dayMonthOccurrencesPerYear(dom: string, month: string): number {
 
 function monthOccurrencesPerDay(month: string): number {
   const averageDaysInMonth = [
-    31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
+    31, 28.2425, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
   ];
   const months = expandField(month, 1, 12);
   return months.reduce(
     (total, selectedMonth) => total + averageDaysInMonth[selectedMonth - 1],
     0
-  ) / 365.25;
+  ) / DAYS_PER_YEAR;
 }
 
 function dayMonthWeekdayOccurrencesPerDay(
