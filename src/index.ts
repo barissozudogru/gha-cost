@@ -155,7 +155,7 @@ const GENERIC_STEP = { low: 0, high: 60 };
  */
 export function detectsCaching(content: string): boolean {
   const lines = content.split("\n");
-  if (lines.some((line) => /uses:\s*["']?actions\/cache(?:@|\s|["']|$)/i.test(stripInlineComment(line)))) {
+  if (lines.some((line) => /uses:\s*["']?actions\/cache(?:\/(?:restore|save))?(?:@|\s|["']|$)/i.test(stripInlineComment(line)))) {
     return true;
   }
   // `cache:` must be nested under the same setup-* step, not a later action.
@@ -1346,7 +1346,7 @@ function generateHints(jobs: JobEstimate[]): string[] {
   for (const job of jobs) {
     const hasCache = job.steps.some(
       (s) =>
-        /(?:^|["'])actions\/cache(?:@|["']|$)/i.test(s.uses ?? "") ||
+        /(?:^|["'])actions\/cache(?:\/(?:restore|save))?(?:@|["']|$)/i.test(s.uses ?? "") ||
         s.name.toLowerCase().includes("cache") ||
         /(?:^|["'])actions\/setup-node(?:@|["']|$)/i.test(s.uses ?? "") // setup-node has built-in cache option
     );
