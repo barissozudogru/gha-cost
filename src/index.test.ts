@@ -3007,6 +3007,23 @@ name: Quoted Jobs Test
     }
   });
 
+  it("decodes backspace escapes in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-escaped-backspace-${Date.now()}.yml`);
+    const yaml = [
+      'name: "Build\\bRelease"',
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+    ].join("\n");
+    writeFileSync(tmpFile, yaml, "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\bRelease");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("decodes unicode escapes in double-quoted run commands", () => {
     const tmpFile = join(tmpdir(), `test-workflow-unicode-run-${Date.now()}.yml`);
     const yaml = [
