@@ -3068,6 +3068,17 @@ name: Quoted Jobs Test
     }
   });
 
+  it("decodes form feed escapes in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-escaped-form-feed-${Date.now()}.yml`);
+    writeFileSync(tmpFile, 'name: "Build\\fRelease"\njobs:\n  build:\n    runs-on: ubuntu-latest\n', "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\fRelease");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("decodes escaped slashes in double-quoted workflow names", () => {
     const tmpFile = join(tmpdir(), `test-workflow-escaped-slash-${Date.now()}.yml`);
     const yaml = [
