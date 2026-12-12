@@ -3007,6 +3007,23 @@ name: Quoted Jobs Test
     }
   });
 
+  it("decodes the YAML next-line escape in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-next-line-escape-${Date.now()}.yml`);
+    const yaml = [
+      String.raw`name: "Build\NRelease"`,
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+    ].join("\n");
+    writeFileSync(tmpFile, yaml, "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\u0085Release");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("decodes unicode escapes in double-quoted run commands", () => {
     const tmpFile = join(tmpdir(), `test-workflow-unicode-run-${Date.now()}.yml`);
     const yaml = [
