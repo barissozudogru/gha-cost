@@ -2674,6 +2674,46 @@ jobs:
       unlinkSync(tmpFile);
     }
   });
+
+  it("preserves paragraph breaks in folded run blocks", () => {
+    const inlineTmpFile = join(tmpdir(), `test-workflow-folded-inline-paragraph-${Date.now()}.yml`);
+    const inlineYaml = [
+      "name: Folded Paragraph",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: >",
+      "          first command",
+      "",
+      "          second paragraph",
+    ].join("\n");
+    const separateTmpFile = join(tmpdir(), `test-workflow-folded-separate-paragraph-${Date.now()}.yml`);
+    const separateYaml = [
+      "name: Folded Paragraph",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Folded command",
+      "        run: >",
+      "          first command",
+      "",
+      "          second paragraph",
+    ].join("\n");
+    writeFileSync(inlineTmpFile, inlineYaml, "utf-8");
+    writeFileSync(separateTmpFile, separateYaml, "utf-8");
+
+    try {
+      const inlineStep = estimateWorkflow(inlineTmpFile, 1).jobs[0].steps[0];
+      const separateStep = estimateWorkflow(separateTmpFile, 1).jobs[0].steps[0];
+      assert.equal(separateStep.run, "first command\nsecond paragraph");
+      assert.equal(inlineStep.run, "first command\nsecond paragraph");
+    } finally {
+      unlinkSync(inlineTmpFile);
+      unlinkSync(separateTmpFile);
+    }
+  });
 });
 
 describe("YAML step sequence parsing", () => {

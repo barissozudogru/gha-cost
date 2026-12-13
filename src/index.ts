@@ -1238,12 +1238,14 @@ function parseWorkflowYaml(content: string): RawWorkflow {
                   while (i < lines.length) {
                     const runLine = lines[i];
                   if (runLine.trim() === "") {
-                      val += preserveLineBreaks ? "\n" : " ";
+                      val += "\n";
                       i++;
                       continue;
                     }
                     if (getIndent(runLine) <= activeStepPropIndent) break;
-                    val += preserveLineBreaks ? "\n" + runLine.trim() : " " + runLine.trim();
+                    val += preserveLineBreaks
+                      ? "\n" + runLine.trim()
+                      : (val.endsWith("\n") ? "" : " ") + runLine.trim();
                     i++;
                   }
                   val = val.trim();
@@ -1277,12 +1279,14 @@ function parseWorkflowYaml(content: string): RawWorkflow {
                     // Blank lines are valid inside a block scalar - include them
                     // and only stop when we see a non-blank line at <= stepPropIndent
                     if (runLine.trim() === "") {
-                      val += preserveLineBreaks ? "\n" : " ";
+                      val += "\n";
                       i++;
                       continue;
                     }
                     if (getIndent(runLine) <= activeStepPropIndent) break;
-                    val += preserveLineBreaks ? "\n" + runLine.trim() : " " + runLine.trim();
+                    val += preserveLineBreaks
+                      ? "\n" + runLine.trim()
+                      : (val.endsWith("\n") ? "" : " ") + runLine.trim();
                     i++;
                   }
                   val = val.trim();
