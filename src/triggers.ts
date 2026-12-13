@@ -533,9 +533,13 @@ export function cronRunsPerDay(expr: string): number {
   const hours = expandField(hour, 0, 23).length;
   if (minutes === 0 || hours === 0) return 0;
 
-  const domRestricted = dom.trim() !== "*";
+  // A unit step over the wildcard selects the same values as `*` and must
+  // retain its wildcard meaning for cron's day-of-month/day-of-week rules.
+  const domWildcard = /^\*(?:\/0*1)?$/.test(dom.trim());
+  const domRestricted = !domWildcard;
   const domValues = expandField(dom, 1, 31);
-  const dowRestricted = dow.trim() !== "*";
+  const dowWildcard = /^\*(?:\/0*1)?$/.test(dow.trim());
+  const dowRestricted = !dowWildcard;
   const dowValues = expandDayOfWeek(dow);
   const monthRestricted = month.trim() !== "*";
   const monthValues = expandField(month, 1, 12);

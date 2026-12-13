@@ -18,6 +18,11 @@ test("cron frequency is right for the common shapes", () => {
   assert.equal(Math.round(cronRunsPerDay("30 2 * * 1-5") * 1000) / 1000, 0.714); // weekdays
 });
 
+test("a full-range day-of-month step keeps the weekday restriction", () => {
+  assert.equal(cronRunsPerDay("0 0 */1 * 1"), 1 / 7);
+  assert.equal(cronRunsPerDay("0 0 1 * */1"), 12 / 365.2425);
+});
+
 test("cron day-of-week value 7 is treated as Sunday", () => {
   assert.equal(cronRunsPerDay("0 8 * * 7"), 1 / 7);
 });
