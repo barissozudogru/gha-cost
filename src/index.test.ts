@@ -1072,6 +1072,54 @@ ${MATRIX_STEPS_YAML}
     }
   });
 
+  it("does not treat backslashes as escapes in single-quoted matrix values", () => {
+    const tmpFile = writeTempYaml(
+      "inline-matrix-single-quote-backslash",
+      `
+name: Inline Matrix Single Quote Backslash Test
+jobs:
+  job1:
+    strategy:
+      matrix: { label: ['a\\', linux] }
+    runs-on: ubuntu-latest
+${MATRIX_STEPS_YAML}
+`
+    );
+
+    try {
+      const estimate = estimateWorkflow(tmpFile, 10);
+      assert.equal(estimate.jobs[0]?.matrixCombinations, 2);
+      assert.deepEqual(estimate.jobs[0]?.matrix[0]?.values, ["a\\", "linux"]);
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
+  it("parses multiline flow matrices with backslashes in single-quoted values", () => {
+    const tmpFile = writeTempYaml(
+      "multiline-flow-single-quote-backslash",
+      `
+name: Multiline Flow Single Quote Backslash Test
+jobs:
+  job1:
+    strategy:
+      matrix:
+        label: ['a\\',
+          linux]
+    runs-on: ubuntu-latest
+${MATRIX_STEPS_YAML}
+`
+    );
+
+    try {
+      const estimate = estimateWorkflow(tmpFile, 10);
+      assert.equal(estimate.jobs[0]?.matrixCombinations, 2);
+      assert.deepEqual(estimate.jobs[0]?.matrix[0]?.values, ["a\\", "linux"]);
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("keeps braces inside quoted inline matrix values", () => {
     const tmpFile = writeTempYaml(
       "inline-matrix-braces",
