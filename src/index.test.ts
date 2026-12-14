@@ -3085,6 +3085,23 @@ name: Quoted Jobs Test
     }
   });
 
+  it("decodes YAML line separator escapes in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-line-separator-${Date.now()}.yml`);
+    const yaml = [
+      String.raw`name: "Build\LRelease"`,
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+    ].join("\n");
+    writeFileSync(tmpFile, yaml, "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\u2028Release");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("parses a quoted top-level jobs key with whitespace before the colon", () => {
     const tmpFile = join(tmpdir(), `test-workflow-spaced-jobs-key-${Date.now()}.yml`);
     const yaml = `
