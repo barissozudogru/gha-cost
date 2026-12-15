@@ -171,6 +171,14 @@ test("flow-style trigger mappings parse their top-level keys", () => {
   assert.equal(triggers.manualOnly, false);
 });
 
+test("flow trigger mappings close quoted values after escaped backslashes", () => {
+  const triggers = parseTriggers(
+    String.raw`on: { workflow_dispatch: { inputs: { note: "ends with \\" } }, push: {} }`
+  );
+  assert.deepEqual(triggers.names, ["workflow_dispatch", "push"]);
+  assert.equal(triggers.hasPushLike, true);
+});
+
 test("flow-style trigger mappings collect nested schedule crons", () => {
   const triggers = parseTriggers(
     "on: { schedule: [{ cron: '0 8 * * 1' }] }\njobs:\n  a:\n"

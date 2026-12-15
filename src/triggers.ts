@@ -64,7 +64,7 @@ function flowBraceBalance(value: string): number {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === quote && value[i - 1] !== "\\") quote = null;
+      if (char === quote && !isEscaped(value, i)) quote = null;
       continue;
     }
     if (char === "'" || char === '"') {
@@ -76,6 +76,12 @@ function flowBraceBalance(value: string): number {
     }
   }
   return balance;
+}
+
+function isEscaped(value: string, index: number): boolean {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && value[i] === "\\"; i--) backslashes++;
+  return backslashes % 2 === 1;
 }
 
 function parseFlowMappingKeys(value: string): string[] {
@@ -94,7 +100,7 @@ function parseFlowMappingKeys(value: string): string[] {
   for (let i = 0; i < inner.length; i++) {
     const char = inner[i];
     if (quote) {
-      if (char === quote && inner[i - 1] !== "\\") quote = null;
+      if (char === quote && !isEscaped(inner, i)) quote = null;
       continue;
     }
     if (char === "'" || char === '"') {
@@ -123,7 +129,7 @@ function parseFlowMappingCrons(value: string): string[] {
     for (let i = 0; i < inner.length; i++) {
       const char = inner[i];
       if (quote) {
-        if (char === quote && inner[i - 1] !== "\\") quote = null;
+        if (char === quote && !isEscaped(inner, i)) quote = null;
         continue;
       }
       if (char === "'" || char === '"') quote = char;
@@ -159,7 +165,7 @@ function flowSequenceBalance(value: string): number {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === quote && value[i - 1] !== "\\") quote = null;
+      if (char === quote && !isEscaped(value, i)) quote = null;
       continue;
     }
     if (char === "'" || char === '"') quote = char;
