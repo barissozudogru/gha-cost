@@ -1512,6 +1512,33 @@ jobs:
     }
   });
 
+  it("parses inline matrix dimensions after a quoted value ending in backslashes", () => {
+    const tmpFile = writeTempYaml(
+      "matrix-even-backslashes",
+      [
+        "name: Matrix Backslash Test",
+        "jobs:",
+        "  build:",
+        "    strategy:",
+        String.raw`      matrix: { os: ["path\\", windows-latest], node: [18, 20] }`,
+        "    runs-on: ubuntu-latest",
+        "    steps:",
+        "      - run: echo ok",
+      ].join("\n")
+    );
+
+    try {
+      const estimate = estimateWorkflow(tmpFile, 1);
+      assert.deepEqual(estimate.jobs[0]?.matrix, [
+        { key: "os", values: ["path\\", "windows-latest"] },
+        { key: "node", values: ["18", "20"] },
+      ]);
+      assert.equal(estimate.jobs[0]?.matrixCombinations, 4);
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("subtracts exclude entries from combination count", () => {
     // 2 os * 2 node = 4 combinations, minus 1 exclude = 3 jobs.
     const tmpFile = writeTempYaml(

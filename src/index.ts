@@ -696,7 +696,13 @@ function parseInlineMatrix(value: string): MatrixDimension[] {
   for (let i = 0; i < match[1].length; i++) {
     const char = match[1][i];
     if (quote) {
-      if (char === quote && match[1][i - 1] !== "\\") quote = null;
+      if (char === quote) {
+        let precedingBackslashes = 0;
+        for (let j = i - 1; j >= 0 && match[1][j] === "\\"; j--) {
+          precedingBackslashes++;
+        }
+        if (precedingBackslashes % 2 === 0) quote = null;
+      }
       continue;
     }
     if (char === "'" || char === '"') quote = char;
