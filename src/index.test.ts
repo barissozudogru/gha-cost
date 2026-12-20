@@ -423,6 +423,29 @@ jobs:
 });
 
 describe("workflow dependency hints", () => {
+  it("does not suggest a dependency cache when split cache actions are present", () => {
+    for (const action of ["restore", "save"]) {
+      const tmpFile = join(tmpdir(), `test-workflow-split-cache-${action}-${Date.now()}.yml`);
+      const yaml = `
+name: Split Cache Hint Test
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/${action}@v4
+      - run: npm ci
+`;
+      writeFileSync(tmpFile, yaml, "utf-8");
+
+      try {
+        const estimate = estimateWorkflow(tmpFile, 1);
+        assert.deepEqual(estimate.hints, []);
+      } finally {
+        unlinkSync(tmpFile);
+      }
+    }
+  });
+
   it("does not suggest a dependency cache for yarn command prefixes", () => {
     const tmpFile = join(tmpdir(), `test-workflow-yarn-prefix-${Date.now()}.yml`);
     const yaml = `
@@ -1067,6 +1090,54 @@ ${MATRIX_STEPS_YAML}
       const estimate = estimateWorkflow(tmpFile, 10);
       assert.equal(estimate.jobs[0]?.matrixCombinations, 2);
       assert.deepEqual(estimate.jobs[0]?.matrix[0]?.values, ["18,20", "22"]);
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
+  it("does not treat backslashes as escapes in single-quoted matrix values", () => {
+    const tmpFile = writeTempYaml(
+      "inline-matrix-single-quote-backslash",
+      `
+name: Inline Matrix Single Quote Backslash Test
+jobs:
+  job1:
+    strategy:
+      matrix: { label: ['a\\', linux] }
+    runs-on: ubuntu-latest
+${MATRIX_STEPS_YAML}
+`
+    );
+
+    try {
+      const estimate = estimateWorkflow(tmpFile, 10);
+      assert.equal(estimate.jobs[0]?.matrixCombinations, 2);
+      assert.deepEqual(estimate.jobs[0]?.matrix[0]?.values, ["a\\", "linux"]);
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
+  it("parses multiline flow matrices with backslashes in single-quoted values", () => {
+    const tmpFile = writeTempYaml(
+      "multiline-flow-single-quote-backslash",
+      `
+name: Multiline Flow Single Quote Backslash Test
+jobs:
+  job1:
+    strategy:
+      matrix:
+        label: ['a\\',
+          linux]
+    runs-on: ubuntu-latest
+${MATRIX_STEPS_YAML}
+`
+    );
+
+    try {
+      const estimate = estimateWorkflow(tmpFile, 10);
+      assert.equal(estimate.jobs[0]?.matrixCombinations, 2);
+      assert.deepEqual(estimate.jobs[0]?.matrix[0]?.values, ["a\\", "linux"]);
     } finally {
       unlinkSync(tmpFile);
     }
@@ -2505,6 +2576,11 @@ describe("cache detection", () => {
     assert.equal(detectsCachingForTest("      - uses: actions/cache@v4\n"), true);
   });
 
+  it("finds split restore and save cache actions", () => {
+    assert.equal(detectsCachingForTest("      - uses: actions/cache/restore@v4\n"), true);
+    assert.equal(detectsCachingForTest("      - uses: actions/cache/save@v4\n"), true);
+  });
+
   it("does not treat a similarly named action as actions/cache", () => {
     assert.equal(detectsCachingForTest("      - uses: actions/cache-control@v1\n"), false);
   });
@@ -2672,6 +2748,46 @@ jobs:
       assert.equal(step.estimatedSecondsHigh, 60);
     } finally {
       unlinkSync(tmpFile);
+    }
+  });
+
+  it("preserves paragraph breaks in folded run blocks", () => {
+    const inlineTmpFile = join(tmpdir(), `test-workflow-folded-inline-paragraph-${Date.now()}.yml`);
+    const inlineYaml = [
+      "name: Folded Paragraph",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: >",
+      "          first command",
+      "",
+      "          second paragraph",
+    ].join("\n");
+    const separateTmpFile = join(tmpdir(), `test-workflow-folded-separate-paragraph-${Date.now()}.yml`);
+    const separateYaml = [
+      "name: Folded Paragraph",
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - name: Folded command",
+      "        run: >",
+      "          first command",
+      "",
+      "          second paragraph",
+    ].join("\n");
+    writeFileSync(inlineTmpFile, inlineYaml, "utf-8");
+    writeFileSync(separateTmpFile, separateYaml, "utf-8");
+
+    try {
+      const inlineStep = estimateWorkflow(inlineTmpFile, 1).jobs[0].steps[0];
+      const separateStep = estimateWorkflow(separateTmpFile, 1).jobs[0].steps[0];
+      assert.equal(separateStep.run, "first command\nsecond paragraph");
+      assert.equal(inlineStep.run, "first command\nsecond paragraph");
+    } finally {
+      unlinkSync(inlineTmpFile);
+      unlinkSync(separateTmpFile);
     }
   });
 });
@@ -3007,10 +3123,10 @@ name: Quoted Jobs Test
     }
   });
 
-  it("decodes the YAML next-line escape in double-quoted workflow names", () => {
-    const tmpFile = join(tmpdir(), `test-workflow-next-line-escape-${Date.now()}.yml`);
+  it("decodes backspace escapes in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-escaped-backspace-${Date.now()}.yml`);
     const yaml = [
-      String.raw`name: "Build\NRelease"`,
+      'name: "Build\\bRelease"',
       "jobs:",
       "  build:",
       "    runs-on: ubuntu-latest",
@@ -3018,7 +3134,7 @@ name: Quoted Jobs Test
     writeFileSync(tmpFile, yaml, "utf-8");
 
     try {
-      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\u0085Release");
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\bRelease");
     } finally {
       unlinkSync(tmpFile);
     }
@@ -3080,6 +3196,34 @@ name: Quoted Jobs Test
 
     try {
       assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\rRelease");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
+  it("decodes form feed escapes in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-escaped-form-feed-${Date.now()}.yml`);
+    writeFileSync(tmpFile, 'name: "Build\\fRelease"\njobs:\n  build:\n    runs-on: ubuntu-latest\n', "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\fRelease");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
+  it("decodes the YAML next-line escape in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-next-line-escape-${Date.now()}.yml`);
+    const yaml = [
+      String.raw`name: "Build\NRelease"`,
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+    ].join("\n");
+    writeFileSync(tmpFile, yaml, "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\u0085Release");
     } finally {
       unlinkSync(tmpFile);
     }
