@@ -512,6 +512,7 @@ const yamlSimpleEscapes = new Map<string, string>([
   ["N", "\u0085"],
   ["0", "\0"],
   ["a", "\u0007"],
+  ["e", "\u001b"],
 ]);
 
 function decodeDoubleQuotedScalar(value: string): string {

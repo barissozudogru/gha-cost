@@ -3263,6 +3263,16 @@ name: Quoted Jobs Test
     }
   });
 
+  it("decodes escape characters in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-escape-name-${Date.now()}.yml`);
+    writeFileSync(tmpFile, 'name: "Escape\\eName"\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps: []\n', "utf-8");
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 10).workflowName, "Escape\u001bName");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("decodes escaped slashes in double-quoted workflow names", () => {
     const tmpFile = join(tmpdir(), `test-workflow-escaped-slash-${Date.now()}.yml`);
     const yaml = [
