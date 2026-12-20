@@ -503,6 +503,14 @@ function stripInlineCommentPreservingIndent(value: string): string {
   return indentation + stripInlineComment(value);
 }
 
+const yamlSimpleEscapes = new Map<string, string>([
+  ["n", "\n"],
+  ["t", "\t"],
+  ["r", "\r"],
+  ["b", "\b"],
+  ["f", "\f"],
+]);
+
 function decodeDoubleQuotedScalar(value: string): string {
   let decoded = "";
   for (let i = 0; i < value.length; i++) {
@@ -513,23 +521,9 @@ function decodeDoubleQuotedScalar(value: string): string {
         i++;
         continue;
       }
-      if (next === "n") {
-        decoded += "\n";
-        i++;
-        continue;
-      }
-      if (next === "t") {
-        decoded += "\t";
-        i++;
-        continue;
-      }
-      if (next === "r") {
-        decoded += "\r";
-        i++;
-        continue;
-      }
-      if (next === "b") {
-        decoded += "\b";
+      const escaped = yamlSimpleEscapes.get(next);
+      if (escaped !== undefined) {
+        decoded += escaped;
         i++;
         continue;
       }
