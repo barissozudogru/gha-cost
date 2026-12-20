@@ -155,7 +155,7 @@ const GENERIC_STEP = { low: 0, high: 60 };
  */
 export function detectsCaching(content: string): boolean {
   const lines = content.split("\n");
-  if (lines.some((line) => /uses:\s*["']?actions\/cache(?:@|\s|["']|$)/i.test(stripInlineComment(line)))) {
+  if (lines.some((line) => /uses:\s*["']?actions\/cache(?:\/(?:restore|save))?(?:@|\s|["']|$)/i.test(stripInlineComment(line)))) {
     return true;
   }
   // `cache:` must be nested under the same setup-* step, not a later action.
@@ -503,6 +503,19 @@ function stripInlineCommentPreservingIndent(value: string): string {
   return indentation + stripInlineComment(value);
 }
 
+const yamlSimpleEscapes = new Map<string, string>([
+  ["n", "\n"],
+  ["t", "\t"],
+  ["r", "\r"],
+  ["b", "\b"],
+  ["f", "\f"],
+  ["N", "\u0085"],
+  ["0", "\0"],
+  ["a", "\u0007"],
+  ["e", "\u001b"],
+  ["L", "\u2028"],
+]);
+
 function decodeDoubleQuotedScalar(value: string): string {
   let decoded = "";
   for (let i = 0; i < value.length; i++) {
@@ -513,23 +526,9 @@ function decodeDoubleQuotedScalar(value: string): string {
         i++;
         continue;
       }
-      if (next === "n") {
-        decoded += "\n";
-        i++;
-        continue;
-      }
-      if (next === "t") {
-        decoded += "\t";
-        i++;
-        continue;
-      }
-      if (next === "r") {
-        decoded += "\r";
-        i++;
-        continue;
-      }
-      if (next === "L") {
-        decoded += "\u2028";
+      const escaped = yamlSimpleEscapes.get(next);
+      if (escaped !== undefined) {
+        decoded += escaped;
         i++;
         continue;
       }
@@ -588,7 +587,9 @@ function splitInlineValues(value: string): string[] {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === "\\") {
+      if (quote === '"' && char === "\\") {
+        i++;
+      } else if (quote === "'" && char === "'" && value[i + 1] === "'") {
         i++;
       } else if (char === quote) {
         quote = null;
@@ -616,7 +617,9 @@ function flowSequenceBalance(value: string): number {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === "\\") {
+      if (quote === '"' && char === "\\") {
+        i++;
+      } else if (quote === "'" && char === "'" && value[i + 1] === "'") {
         i++;
       } else if (char === quote) {
         quote = null;
@@ -701,7 +704,13 @@ function parseInlineMatrix(value: string): MatrixDimension[] {
   for (let i = 0; i < match[1].length; i++) {
     const char = match[1][i];
     if (quote) {
-      if (char === quote && match[1][i - 1] !== "\\") quote = null;
+      if (quote === '"' && char === "\\") {
+        i++;
+      } else if (quote === "'" && char === "'" && match[1][i + 1] === "'") {
+        i++;
+      } else if (char === quote) {
+        quote = null;
+      }
       continue;
     }
     if (char === "'" || char === '"') quote = char;
@@ -1243,12 +1252,14 @@ function parseWorkflowYaml(content: string): RawWorkflow {
                   while (i < lines.length) {
                     const runLine = lines[i];
                   if (runLine.trim() === "") {
-                      val += preserveLineBreaks ? "\n" : " ";
+                      val += "\n";
                       i++;
                       continue;
                     }
                     if (getIndent(runLine) <= activeStepPropIndent) break;
-                    val += preserveLineBreaks ? "\n" + runLine.trim() : " " + runLine.trim();
+                    val += preserveLineBreaks
+                      ? "\n" + runLine.trim()
+                      : (val.endsWith("\n") ? "" : " ") + runLine.trim();
                     i++;
                   }
                   val = val.trim();
@@ -1282,12 +1293,14 @@ function parseWorkflowYaml(content: string): RawWorkflow {
                     // Blank lines are valid inside a block scalar - include them
                     // and only stop when we see a non-blank line at <= stepPropIndent
                     if (runLine.trim() === "") {
-                      val += preserveLineBreaks ? "\n" : " ";
+                      val += "\n";
                       i++;
                       continue;
                     }
                     if (getIndent(runLine) <= activeStepPropIndent) break;
-                    val += preserveLineBreaks ? "\n" + runLine.trim() : " " + runLine.trim();
+                    val += preserveLineBreaks
+                      ? "\n" + runLine.trim()
+                      : (val.endsWith("\n") ? "" : " ") + runLine.trim();
                     i++;
                   }
                   val = val.trim();
@@ -1351,7 +1364,7 @@ function generateHints(jobs: JobEstimate[]): string[] {
   for (const job of jobs) {
     const hasCache = job.steps.some(
       (s) =>
-        /(?:^|["'])actions\/cache(?:@|["']|$)/i.test(s.uses ?? "") ||
+        /(?:^|["'])actions\/cache(?:\/(?:restore|save))?(?:@|["']|$)/i.test(s.uses ?? "") ||
         s.name.toLowerCase().includes("cache") ||
         /(?:^|["'])actions\/setup-node(?:@|["']|$)/i.test(s.uses ?? "") // setup-node has built-in cache option
     );
