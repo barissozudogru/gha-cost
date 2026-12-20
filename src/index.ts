@@ -583,7 +583,9 @@ function splitInlineValues(value: string): string[] {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === "\\") {
+      if (quote === '"' && char === "\\") {
+        i++;
+      } else if (quote === "'" && char === "'" && value[i + 1] === "'") {
         i++;
       } else if (char === quote) {
         quote = null;
@@ -611,7 +613,9 @@ function flowSequenceBalance(value: string): number {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === "\\") {
+      if (quote === '"' && char === "\\") {
+        i++;
+      } else if (quote === "'" && char === "'" && value[i + 1] === "'") {
         i++;
       } else if (char === quote) {
         quote = null;
@@ -696,7 +700,13 @@ function parseInlineMatrix(value: string): MatrixDimension[] {
   for (let i = 0; i < match[1].length; i++) {
     const char = match[1][i];
     if (quote) {
-      if (char === quote && match[1][i - 1] !== "\\") quote = null;
+      if (quote === '"' && char === "\\") {
+        i++;
+      } else if (quote === "'" && char === "'" && match[1][i + 1] === "'") {
+        i++;
+      } else if (char === quote) {
+        quote = null;
+      }
       continue;
     }
     if (char === "'" || char === '"') quote = char;
