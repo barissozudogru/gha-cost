@@ -423,6 +423,29 @@ jobs:
 });
 
 describe("workflow dependency hints", () => {
+  it("does not suggest a dependency cache when split cache actions are present", () => {
+    for (const action of ["restore", "save"]) {
+      const tmpFile = join(tmpdir(), `test-workflow-split-cache-${action}-${Date.now()}.yml`);
+      const yaml = `
+name: Split Cache Hint Test
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/${action}@v4
+      - run: npm ci
+`;
+      writeFileSync(tmpFile, yaml, "utf-8");
+
+      try {
+        const estimate = estimateWorkflow(tmpFile, 1);
+        assert.deepEqual(estimate.hints, []);
+      } finally {
+        unlinkSync(tmpFile);
+      }
+    }
+  });
+
   it("does not suggest a dependency cache for yarn command prefixes", () => {
     const tmpFile = join(tmpdir(), `test-workflow-yarn-prefix-${Date.now()}.yml`);
     const yaml = `
@@ -2503,6 +2526,11 @@ describe("cache detection", () => {
 
   it("finds an explicit actions/cache step", () => {
     assert.equal(detectsCachingForTest("      - uses: actions/cache@v4\n"), true);
+  });
+
+  it("finds split restore and save cache actions", () => {
+    assert.equal(detectsCachingForTest("      - uses: actions/cache/restore@v4\n"), true);
+    assert.equal(detectsCachingForTest("      - uses: actions/cache/save@v4\n"), true);
   });
 
   it("does not treat a similarly named action as actions/cache", () => {
