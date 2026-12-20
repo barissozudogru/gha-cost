@@ -3246,6 +3246,23 @@ name: Quoted Jobs Test
     }
   });
 
+  it("decodes alert escapes in double-quoted workflow names", () => {
+    const tmpFile = join(tmpdir(), `test-workflow-escaped-alert-${Date.now()}.yml`);
+    const yaml = [
+      String.raw`name: "Build\aRelease"`,
+      "jobs:",
+      "  build:",
+      "    runs-on: ubuntu-latest",
+    ].join("\n");
+    writeFileSync(tmpFile, yaml, "utf-8");
+
+    try {
+      assert.equal(estimateWorkflow(tmpFile, 1).workflowName, "Build\u0007Release");
+    } finally {
+      unlinkSync(tmpFile);
+    }
+  });
+
   it("decodes escaped slashes in double-quoted workflow names", () => {
     const tmpFile = join(tmpdir(), `test-workflow-escaped-slash-${Date.now()}.yml`);
     const yaml = [
