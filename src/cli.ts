@@ -21,7 +21,7 @@ function readPackageVersion(): string {
   }
 }
 
-// ANSI escape codes - only emitted when stdout is a TTY
+// ANSI escape codes, only emitted when stdout is a color-capable TTY
 const RESET = "\x1b[0m";
 const BOLD = "\x1b[1m";
 const DIM = "\x1b[2m";
@@ -32,10 +32,15 @@ const RED = "\x1b[31m";
 // Magenta is visible on both dark and light terminal backgrounds
 const MAGENTA = "\x1b[35m";
 
-const isTTY = Boolean(process.stdout.isTTY);
+function shouldColorize(): boolean {
+  if (!process.stdout.isTTY) return false;
+  if (Boolean(process.env.NO_COLOR)) return false;
+  if (process.env.TERM?.toLowerCase() === "dumb") return false;
+  return true;
+}
 
 function colorize(text: string, color: string): string {
-  if (!isTTY) return text;
+  if (!shouldColorize()) return text;
   return `${color}${text}${RESET}`;
 }
 
