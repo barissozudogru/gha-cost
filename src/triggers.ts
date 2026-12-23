@@ -644,5 +644,7 @@ function formatRate(perDay: number): string {
   if (perDay >= 1) return `${Math.round(perDay * 10) / 10}/day`;
   const perWeek = perDay * 7;
   if (perWeek >= 1) return `${Math.round(perWeek * 10) / 10}/week`;
-  return `${Math.round(perDay * DAYS_PER_MONTH * 10) / 10}/month`;
+  const perMonth = perDay * DAYS_PER_MONTH;
+  if (perMonth >= 1) return `${Math.round(perMonth * 10) / 10}/month`;
+  return `${Math.round(perDay * DAYS_PER_YEAR * 10) / 10}/year`;
 }

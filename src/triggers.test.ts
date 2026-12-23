@@ -446,6 +446,19 @@ test("a manual-only workflow reports no cadence rather than inventing one", () =
   assert.match(e.basis, /manual/);
 });
 
+test("rare valid schedules do not report a zero cadence", () => {
+  const triggers = parseTriggers([
+    "on:",
+    "  schedule:",
+    "    - cron: '0 0 29 2 *'",
+    "jobs:",
+  ].join("\n"));
+  const estimate = estimateRunsPerDay(triggers, 10);
+  assert.ok(estimate.runsPerDay > 0);
+  assert.match(estimate.basis, /year/);
+  assert.doesNotMatch(estimate.basis, /0\/month/);
+});
+
 test("parsing one workflow does not affect the next", () => {
   const nested = ["on:", "  push:", "    branches: [main]", "jobs:"].join("\n");
   parseTriggers(nested);
