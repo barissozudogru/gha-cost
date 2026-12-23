@@ -184,6 +184,16 @@ test("flow trigger mappings close quoted values after escaped backslashes", () =
   assert.equal(triggers.hasPushLike, true);
 });
 
+test("multiline quoted flow values do not close mappings on quoted braces", () => {
+  const triggers = parseTriggers([
+    'on: { workflow_dispatch: { inputs: { note: "first line',
+    '  } second line" } },',
+    '  push: {}',
+    '}',
+  ].join("\n"));
+  assert.deepEqual(triggers.names, ["workflow_dispatch", "push"]);
+});
+
 test("flow-style trigger mappings collect nested schedule crons", () => {
   const triggers = parseTriggers(
     "on: { schedule: [{ cron: '0 8 * * 1' }] }\njobs:\n  a:\n"
@@ -206,6 +216,20 @@ test("multiline schedule flow mappings collect cron properties", () => {
   ].join("\n"));
   assert.deepEqual(triggers.crons, ["0 8 * * 1"]);
   assert.equal(estimateRunsPerDay(triggers, 10).runsPerDay, 1 / 7);
+});
+
+test("multiline schedule mappings keep quoted braces inside values", () => {
+  const triggers = parseTriggers([
+    "on:",
+    "  schedule:",
+    "    - {",
+    '        name: "first line',
+    '          } second line",',
+    "        cron: '0 8 * * 1'",
+    "      }",
+    "jobs:",
+  ].join("\n"));
+  assert.deepEqual(triggers.crons, ["0 8 * * 1"]);
 });
 
 test("flow-style trigger mappings ignore cron-like text outside schedule entries", () => {

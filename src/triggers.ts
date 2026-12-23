@@ -263,7 +263,7 @@ export function parseTriggers(content: string): WorkflowTriggers {
 
     if (flowMapping) {
       flowMapping += ` ${trimmed}`;
-      flowMappingDepth += flowBraceBalance(trimmed);
+      flowMappingDepth = flowBraceBalance(flowMapping);
       if (flowMappingDepth <= 0) {
         for (const name of parseFlowMappingKeys(flowMapping)) {
           if (!names.includes(name)) names.push(name);
@@ -300,7 +300,7 @@ export function parseTriggers(content: string): WorkflowTriggers {
 
     if (scheduleFlowMapping) {
       scheduleFlowMapping += ` ${trimmed}`;
-      scheduleFlowMappingDepth += flowBraceBalance(trimmed);
+      scheduleFlowMappingDepth = flowBraceBalance(scheduleFlowMapping);
       if (scheduleFlowMappingDepth <= 0) {
         crons.push(...parseFlowMappingCrons(`{ schedule: [${scheduleFlowMapping}] }`));
         scheduleFlowMapping = "";
