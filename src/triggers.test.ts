@@ -190,6 +190,17 @@ test("flow trigger mappings close quoted values after escaped backslashes", () =
   assert.equal(triggers.hasPushLike, true);
 });
 
+test("single-quoted flow values close after a literal trailing backslash", () => {
+  const triggers = parseTriggers([
+    "on: {",
+    "  workflow_dispatch: { inputs: { note: 'ends with \\'",
+    "  } },",
+    "  push: {}",
+    "}",
+  ].join("\n"));
+  assert.deepEqual(triggers.names, ["workflow_dispatch", "push"]);
+});
+
 test("multiline quoted flow values do not close mappings on quoted braces", () => {
   const triggers = parseTriggers([
     'on: { workflow_dispatch: { inputs: { note: "first line',

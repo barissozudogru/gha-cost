@@ -63,7 +63,7 @@ function flowQuoteState(value: string): "'" | '"' | null {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === quote && !isEscaped(value, i)) quote = null;
+      if (char === quote && (quote === "'" || !isEscaped(value, i))) quote = null;
     } else if (char === "'" || char === '"') {
       quote = char;
     }
@@ -77,7 +77,7 @@ function flowBraceBalance(value: string): number {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === quote && !isEscaped(value, i)) quote = null;
+      if (char === quote && (quote === "'" || !isEscaped(value, i))) quote = null;
       continue;
     }
     if (char === "'" || char === '"') {
@@ -113,7 +113,7 @@ function parseFlowMappingKeys(value: string): string[] {
   for (let i = 0; i < inner.length; i++) {
     const char = inner[i];
     if (quote) {
-      if (char === quote && !isEscaped(inner, i)) quote = null;
+      if (char === quote && (quote === "'" || !isEscaped(inner, i))) quote = null;
       continue;
     }
     if (char === "'" || char === '"') {
@@ -142,7 +142,7 @@ function parseFlowMappingCrons(value: string): string[] {
     for (let i = 0; i < inner.length; i++) {
       const char = inner[i];
       if (quote) {
-        if (char === quote && !isEscaped(inner, i)) quote = null;
+        if (char === quote && (quote === "'" || !isEscaped(inner, i))) quote = null;
         continue;
       }
       if (char === "'" || char === '"') quote = char;
@@ -178,7 +178,7 @@ function flowSequenceBalance(value: string): number {
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote) {
-      if (char === quote && !isEscaped(value, i)) quote = null;
+      if (char === quote && (quote === "'" || !isEscaped(value, i))) quote = null;
       continue;
     }
     if (char === "'" || char === '"') quote = char;
