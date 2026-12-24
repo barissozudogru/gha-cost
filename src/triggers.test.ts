@@ -121,6 +121,12 @@ test("a null on value does not become a trigger named null", () => {
   assert.equal(triggers.manualOnly, false);
 });
 
+test("an empty quoted on value does not become an empty trigger name", () => {
+  const triggers = parseTriggers('on: ""\njobs:\n  a:\n');
+  assert.deepEqual(triggers.names, []);
+  assert.equal(triggers.manualOnly, false);
+});
+
 test("multiline flow trigger sequences parse", () => {
   const workflow = [
     "on: [",
