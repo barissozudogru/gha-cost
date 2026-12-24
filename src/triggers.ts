@@ -269,7 +269,8 @@ export function parseTriggers(content: string): WorkflowTriggers {
           inOnBlock = false;
         }
       } else if (inline && !/^(?:null|~)$/i.test(inline)) {
-        names.push(inline.replace(/^['"]|['"]$/g, ""));
+        const name = inline.replace(/^['"]|['"]$/g, "");
+        if (name) names.push(name);
         inOnBlock = false;
       } else if (inline) {
         inOnBlock = false;
