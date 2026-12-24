@@ -29,8 +29,8 @@ const UNPREDICTABLE = new Set([
   "repository_dispatch",
 ]);
 
-function stripInlineComment(value: string): string {
-  let quote: "'" | '"' | null = null;
+function stripInlineComment(value: string, initialQuote: "'" | '"' | null = null): string {
+  let quote: "'" | '"' | null = initialQuote;
   for (let i = 0; i < value.length; i++) {
     const char = value[i];
     if (quote === "'") {
@@ -56,6 +56,19 @@ function stripInlineComment(value: string): string {
     }
   }
   return value.trim();
+}
+
+function flowQuoteState(value: string): "'" | '"' | null {
+  let quote: "'" | '"' | null = null;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (quote) {
+      if (char === quote && !isEscaped(value, i)) quote = null;
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    }
+  }
+  return quote;
 }
 
 function flowBraceBalance(value: string): number {
@@ -212,8 +225,11 @@ export function parseTriggers(content: string): WorkflowTriggers {
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
     const indentation = raw.match(/^\s*/)?.[0] ?? "";
-    const line = indentation + stripInlineComment(raw.slice(indentation.length));
-    if (!line.trim() || line.trim().startsWith("#")) continue;
+    const line = indentation + stripInlineComment(
+      raw.slice(indentation.length),
+      flowMapping ? flowQuoteState(flowMapping) : null
+    );
+    if (!line.trim() || (!flowMapping && line.trim().startsWith("#"))) continue;
 
     const indent = line.length - line.trimStart().length;
     const trimmed = line.trim();
