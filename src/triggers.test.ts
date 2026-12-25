@@ -329,6 +329,51 @@ test("schedule crons are collected", () => {
   assert.deepEqual(parseTriggers(wf).crons, ["0 8 * * 1", "0 20 * * 5"]);
 });
 
+test("folded workflow event names retain manual trigger semantics", () => {
+  const result = parseTriggers("on: >-\n  workflow_dispatch\njobs:\n");
+  assert.deepEqual(result.names, ["workflow_dispatch"]);
+  assert.equal(result.manualOnly, true);
+});
+
+test("scheduled YAML block scalars retain their cron expressions", () => {
+  const workflow = [
+    "on:",
+    "  schedule:",
+    "    - cron: >-",
+    "        0 8 *",
+    "        * 1",
+    "    - cron: |2-",
+    "        0 20 * * 5",
+    "  push:",
+    "jobs:",
+  ].join("\n");
+  const result = parseTriggers(workflow);
+  assert.deepEqual(result.names, ["schedule", "push"]);
+  assert.deepEqual(result.crons, ["0 8 * * 1", "0 20 * * 5"]);
+  for (const cron of result.crons) assert.equal(cronRunsPerDay(cron), 1 / 7);
+});
+
+test("scheduled block scalar whitespace follows folded, literal, and chomping rules", () => {
+  const cases: Array<[string, string[], string]> = [
+    [">-", ["        0 8 *", "", "        * 1"], "0 8 *\n* 1"],
+    [">-", ["        0 8 *", "", "          * 1"], "0 8 *\n\n  * 1"],
+    [">-", ["", "        0 8 *", "        * 1"], "\n0 8 * * 1"],
+    [">", ["        0 8 *", "        * 1", ""], "0 8 * * 1\n"],
+    [">+", ["        0 8 *", "        * 1", ""], "0 8 * * 1\n\n"],
+    ["|2-", ["        0 8 *", "        * 1"], "0 8 *\n* 1"],
+    ["|2-", ["          0 8 *", "", "        * 1"], "  0 8 *\n\n* 1"],
+    [">-", ["        0 8 *", "          ", "        * 1"], "0 8 *\n  \n* 1"],
+  ];
+  for (const [marker, lines, expected] of cases) {
+    const workflow = ["on:", "  schedule:", "    - cron: " + marker, ...lines, "  push:", "jobs:"].join("\n");
+    const result = parseTriggers(workflow);
+    assert.deepEqual(result.names, ["schedule", "push"]);
+    assert.deepEqual(result.crons, [expected]);
+    assert.equal(cronRunsPerDay(result.crons[0]), 1 / 7);
+  }
+});
+
+
 test("flow-mapping schedule items are collected", () => {
   const workflow = [
     "on:",
