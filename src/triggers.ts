@@ -202,6 +202,66 @@ function parseFlowSequenceNames(value: string): string[] {
  * Handles the three forms GitHub accepts: a scalar (`on: push`), a flow
  * sequence (`on: [push, pull_request]`), and a block mapping with nested keys.
  */
+// Decode block scalars used as workflow event names or cron expressions.
+function readTriggerBlockScalar(
+  lines: string[], header: number, parentIndent: number, marker: string
+): { value: string; lastLine: number } | null {
+  if (!/^[|>](?:[1-9][+-]?|[+-][1-9]?)?$/.test(marker)) return null;
+  const explicit = marker.match(/[1-9]/);
+  const indentOf = (line: string): number => line.match(/^ */)?.[0].length ?? 0;
+  let first = header + 1;
+  while (first < lines.length && !lines[first].trim()) first++;
+  if (first >= lines.length || indentOf(lines[first]) <= parentIndent) {
+    return { value: "", lastLine: header };
+  }
+  const scalarIndent = explicit ? parentIndent + Number(explicit[0]) : indentOf(lines[first]);
+  if (indentOf(lines[first]) < scalarIndent) return { value: "", lastLine: header };
+  let end = header + 1;
+  const values: string[] = [];
+  for (; end < lines.length; end++) {
+    const line = lines[end].replace(/\r$/, "");
+    // split("\n") appends a final sentinel, not another physical blank line.
+    if (end === lines.length - 1 && line === "") break;
+    if (line.trim() && indentOf(line) < scalarIndent) break;
+    values.push(line.slice(scalarIndent));
+  }
+  let last = values.length - 1;
+  while (last >= 0 && values[last] === "") last--;
+  let value = "";
+  if (marker.startsWith("|")) {
+    value = values.slice(0, last + 1).join("\n");
+  } else {
+    // Fold adjacent ordinary text lines. Blank lines and lines that are
+    // more indented retain their YAML-defined line breaks.
+    let i = 0;
+    while (i <= last) {
+      const current = values[i];
+      value += current;
+      if (i === last) break;
+      if (current === "") {
+        value += "\n";
+        i++;
+        continue;
+      }
+      let next = i + 1;
+      while (next <= last && values[next] === "") next++;
+      if (/^\s/.test(current) || /^\s/.test(values[next])) {
+        value += "\n".repeat(next - i);
+      } else if (next === i + 1) {
+        value += " ";
+      } else {
+        value += "\n".repeat(next - i - 1);
+      }
+      i = next;
+    }
+  }
+  // Strip, clip or keep the trailing physical line breaks of the scalar.
+  if (marker.includes("+")) value += "\n".repeat(values.length - last - 1 + (last >= 0 ? 1 : 0));
+  else if (!marker.includes("-") && last >= 0) value += "\n";
+  return { value, lastLine: end - 1 };
+}
+
+
 export function parseTriggers(content: string): WorkflowTriggers {
   const lines = content.replace(/^\uFEFF/, "").split("\n");
   const names: string[] = [];
@@ -243,6 +303,13 @@ export function parseTriggers(content: string): WorkflowTriggers {
       inOnBlock = true;
       onIndent = indent;
       const inline = m[1].trim();
+      const eventScalar = readTriggerBlockScalar(lines, i, indent, inline);
+      if (eventScalar) {
+        if (eventScalar.value) names.push(eventScalar.value);
+        i = eventScalar.lastLine;
+        inOnBlock = false;
+        continue;
+      }
 
       if (inline.startsWith("[")) {
         if (inline.endsWith("]")) {
@@ -327,7 +394,14 @@ export function parseTriggers(content: string): WorkflowTriggers {
 
     const cron = /^-\s*(?:cron|"cron"|'cron')\s*:\s*(.+)$/.exec(trimmed);
     if (cron && scheduleIndent !== null && indent >= scheduleIndent) {
-      crons.push(cron[1].trim().replace(/^['"]|['"]$/g, ""));
+      const mapIndent = indent + (trimmed.match(/^-\s*/)?.[0].length ?? 2);
+      const scalar = readTriggerBlockScalar(lines, i, mapIndent, cron[1].trim());
+      if (scalar) {
+        if (scalar.value) crons.push(scalar.value);
+        i = scalar.lastLine;
+      } else {
+        crons.push(cron[1].trim().replace(/^['"]|['"]$/g, ""));
+      }
       continue;
     }
 
